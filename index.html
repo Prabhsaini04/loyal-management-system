@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loyalty Management System</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f6fa;
+            --text-color: #2d3436;
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+            --border-radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #dfe6e9;
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+        }
+
+        /* Form Styling */
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            background: var(--secondary-color);
+            padding: 20px;
+            border-radius: var(--border-radius);
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 12px 24px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #357abd;
+        }
+
+        /* Table Styling */
+        .customer-list {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: var(--secondary-color);
+            color: #636e72;
+        }
+
+        /* Action Buttons within Table */
+        .action-btn {
+            padding: 6px 12px;
+            font-size: 14px;
+            margin-right: 5px;
+        }
+
+        .add-points { background-color: var(--success-color); }
+        .add-points:hover { background-color: #27ae60; }
+
+        .redeem-points { background-color: #e67e22; }
+        .redeem-points:hover { background-color: #d35400; }
+
+        .delete-btn { background-color: var(--danger-color); }
+        .delete-btn:hover { background-color: #c0392b; }
+
+        /* Notification */
+        .notification {
+            display: none;
+            padding: 15px;
+            background-color: var(--success-color);
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            border-radius: var(--border-radius);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 600px) {
+            .form-group {
+                flex-direction: column;
+            }
+            
+            .action-buttons {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Loyalty Management System</h1>
+            <p>Track customer points and rewards simply.</p>
+        </header>
+
+        <div id="notification" class="notification">Action Successful!</div>
+
+        <div class="form-group">
+            <input type="text" id="customerName" placeholder="Enter Customer Name">
+            <input type="email" id="customerEmail" placeholder="Enter Email (ID)">
+            <button onclick="addCustomer()">Add Customer</button>
+        </div>
+
+        <table class="customer-list">
+            <thead>
+                <tr>
+                    <th>Customer Name</th>
+                    <th>Email / ID</th>
+                    <th>Current Points</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="customerTableBody">
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Initialize State
+        let customers = JSON.parse(localStorage.getItem('loyaltyCustomers')) || [];
+
+        // Function to render the table
+        function renderTable() {
+            const tbody = document.getElementById('customerTableBody');
+            tbody.innerHTML = '';
+
+            customers.forEach((customer, index) => {
+                const row = document.createElement('tr');
+                
+                row.innerHTML = `
+                    <td><strong>${customer.name}</strong></td>
+                    <td>${customer.email}</td>
+                    <td style="font-weight:bold; color:${customer.points > 0 ? '#2ecc71' : '#e74c3c'}">
+                        ${customer.points}
+                    </td>
+                    <td class="action-buttons">
+                        <button class="action-btn add-points" onclick="updatePoints(${index}, 10)">+10 Pts</button>
+                        <button class="action-btn redeem-points" onclick="updatePoints(${index}, -10)">Redeem 10</button>
+                        <button class="action-btn delete-btn" onclick="deleteCustomer(${index})">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Function to Add a Customer
+        function addCustomer() {
+            const nameInput = document.getElementById('customerName');
+            const emailInput = document.getElementById('customerEmail');
+            
+            const name = nameInput.value.trim();
+            const email = emailInput.value.trim();
+
+            if (name === '' || email === '') {
+                alert('Please fill in both Name and Email.');
+                return;
+            }
+
+            // Check for duplicates
+            const exists = customers.some(c => c.email === email);
+            if (exists) {
+                alert('Customer with this email already exists!');
+                return;
+            }
+
+            const newCustomer = {
+                name: name,
+                email: email,
+                points: 0,
+                joinedDate: new Date().toLocaleDateString()
+            };
+
+            customers.push(newCustomer);
+            saveData();
+            renderTable();
+            showNotification(`Added ${name} successfully!`);
+
+            // Clear inputs
+            nameInput.value = '';
+            emailInput.value = '';
+        }
+
+        // Function to Update Points (Add or Redeem)
+        function updatePoints(index, amount) {
+            if (amount < 0 && customers[index].points + amount < 0) {
+                alert("Insufficient points to redeem!");
+                return;
+            }
+
+            customers[index].points += amount;
+            saveData();
+            renderTable();
+            
+            const action = amount > 0 ? "Added" : "Redeemed";
+            showNotification(`${action} ${Math.abs(amount)} points for ${customers[index].name}`);
+        }
+
+        // Function to Delete Customer
+        function deleteCustomer(index) {
+            if(confirm("Are you sure you want to remove this customer?")) {
+                customers.splice(index, 1);
+                saveData();
+                renderTable();
+            }
+        }
+
+        // Save to Local Storage
+        function saveData() {
+            localStorage.setItem('loyaltyCustomers', JSON.stringify(customers));
+        }
+
+        // Show Notification
+        function showNotification(message) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.style.display = 'block';
+            setTimeout(() => {
+                notif.style.display = 'none';
+            }, 3000);
+        }
+
+        // Initial Render
+        renderTable();
+
+    </script>
+</body>
+</html>
